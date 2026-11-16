@@ -1,0 +1,14 @@
+services:
+  hdls-gw:
+    build: .                      # builds from ./Dockerfile (or use image: hdls-gw)
+    container_name: hdls-gw
+    init: true                    # = docker run --init (tini as PID 1)
+    environment:
+      VNC_PASSWORD: ${VNC_PASSWORD}   # from your shell or a .env file next to compose.yml
+      VNC_PORT: 5900
+      IP_ADDRESS: ${IP_ADDRESS} 
+    ports:
+      - "5000:5000"     # gateway
+      - "5900:5900"     # noVNC
+    shm_size: "1g"                # Firefox needs more than the 64 MB default
+    restart: unless-stopped
