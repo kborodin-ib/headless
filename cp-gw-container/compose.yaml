@@ -1,6 +1,8 @@
 services:
   hdls-gw:
     build: .                      # builds from ./Dockerfile (or use image: hdls-gw)
+    networks:
+      - default 
     container_name: hdls-gw
     init: true                    # = docker run --init (tini as PID 1)
     environment:
@@ -12,3 +14,10 @@ services:
       - "5900:5900"     # noVNC
     shm_size: "1g"                # Firefox needs more than the 64 MB default
     restart: unless-stopped
+networks:
+  default: 
+    name: headless-network-bridge
+    driver: bridge 
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24

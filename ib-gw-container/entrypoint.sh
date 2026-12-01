@@ -1,7 +1,6 @@
 #! /bin/sh
 
-#!/bin/sh
-# Started by tini (from ENTRYPOINT ["/sbin/tini", "--", "/entrypoint.sh"]).
+# Started by tini (from ENTRYPOINT ["/usr/bin/tini", "--", "/entrypoint.sh"]).
 # Process tree at this point:
 #   PID 1  tini                     <- receives docker stop signals, reaps zombies
 #   PID 7  sh /entrypoint.sh        <- this script
@@ -14,6 +13,7 @@ set -e   # abort the script if any command fails (before the final exec)
 # The trailing `&` starts Xvfb as a child of this script and returns control
 # immediately, so the script continues to the next line while Xvfb keeps running.
 # Without `&`, the script would block here forever (Xvfb never exits).
+rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
 Xvfb :1 -screen 0 1280x800x24 -nolisten tcp &
 export DISPLAY=:1
 
@@ -33,15 +33,14 @@ x11vnc -display :1 -rfbauth /tmp/vncpass -rfbport "${VNC_PORT:-5900}" \
        -forever -shared -listen 0.0.0.0 -quiet &
 
 fluxbox &
-firefox https://localhost:5000 &
-cd /opt/cpgw # relative paths in the next line resolve from here
+cd /opt/ibgw
 
-# ── MAIN process: Client Portal Gateway ──────────────────────────────────
-# `exec` REPLACES this shell with the gateway: same PID, no shell left behind.
-# Process tree after this line:
-#   PID 1  tini
-#   PID 7  sh bin/run.sh root/conf.yaml   <- was the script, now the gateway
-#    ├─ Xvfb                                 (background, inherited children)
-#    └─ x11vnc
+# ── MAIN process: IB Gateway ─────────────────────────────────────────────
+# `exec` REPLACES this shell with the gateway launcher: same PID, no shell left.
+# When the gateway exits the container exits, and the compose restart policy
+# brings it back. Xvfb, x11vnc and fluxbox keep running as background children.
 # Nothing after an exec line ever runs: the shell no longer exists.
-exec /bin/sh bin/run.sh root/conf.yaml
+
+# Add ip addresss to whitelist
+
+exec ./ibgateway

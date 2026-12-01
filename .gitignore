@@ -1,0 +1,13 @@
+install_ibapi/fix_proto_imports.py
+install_ibapi/parse_version.py
+install_ibapi/setup-script.py
+install_ibapi/__pycache__
+
+# Environment files
+.env
+
+# Vim swap files
+*.swp
+
+# IB Gateway installer
+ibgateway-*-standalone-linux-x64.sh

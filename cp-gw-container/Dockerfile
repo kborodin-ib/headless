@@ -4,8 +4,9 @@ WORKDIR /opt/cpgw
 
 ENV VNC_PASSWORD="changeme" \
     VNC_PORT=5900 \
-    DISPLAY=:1
-    ALLOWED_IP=127.0.0.1
+    DISPLAY=:1 \
+    IP_ADDRESS=127.0.0.1 \
+    CONF=/opt/cpgw/root/conf.yaml
 
 RUN apk add --no-cache xvfb x11vnc xdpyinfo ttf-dejavu tini && \
     apk add --no-cache firefox && \

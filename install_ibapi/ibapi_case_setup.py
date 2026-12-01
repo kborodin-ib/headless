@@ -74,7 +74,7 @@ VERSION_TEXT_RE = re.compile(r"(?i)Version:\s*(?:&nbsp;|\s|<[^>]*>)*(\d{3,5})\.(
 # Section title: "<h2><span>Latest</span></h2>"
 SECTION_LABEL_RE = re.compile(r"(?i)<h[1-6][^>]*>\s*(?:<[^>]*>\s*)*(Stable|Latest)\b")
 LABEL_IN_URL_RE = re.compile(r"(?i)(?:^|[/_.-])(stable|latest)(?=[/_.-]|$)")
-PROTOBUF_REQUIREMENT = "protobuf==5.29.5"
+PROTOBUF_REQUIREMENT = "protobuf==7.36.2"
 GRPCIO_TOOLS_REQUIREMENT = "grpcio-tools==1.71.0"  # bundles a protoc matching protobuf 5.29
 TRUSTED_HOSTS = ("pypi.org", "pypi.python.org", "files.pythonhosted.org")
 PB2_IMPORT_RE = re.compile(r"^(import\s+)(\w+_pb2)(\s+as\s+\w+__pb2)", re.MULTILINE)

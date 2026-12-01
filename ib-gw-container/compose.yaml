@@ -1,0 +1,25 @@
+services:
+  ib-gw:
+    build: .                      # builds from ./Dockerfile (or use image: hdls-gw)
+    networks:
+      - default 
+    container_name: hdls-gw
+    init: true                    # = docker run --init (tini as PID 1)
+    environment:
+      VNC_PASSWORD: ${VNC_PASSWORD:?set VNC_PASSWORD in .env}   # from your shell or a .env file next to compose.yml
+      VNC_PORT: 5900
+      IP_ADDRESS: ${IP_ADDRESS} 
+    ports:
+      # bound to loopback: reachable from this host only (use an SSH tunnel from elsewhere)
+      - "127.0.0.1:4001:4001"     # API, live
+      - "127.0.0.1:4002:4002"     # API, paper
+      - "127.0.0.1:5900:5900"     # VNC
+    shm_size: "1g"                # Firefox needs more than the 64 MB default
+    restart: unless-stopped
+networks:
+  default: 
+    name: headless-network-bridge
+    driver: bridge 
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
