@@ -1,0 +1,32 @@
+# SSH server used only for port forwarding to the Gateway and VNC.
+Port 22
+HostKey /etc/ssh/keys/ssh_host_ed25519_key
+PidFile none
+
+# Key login for the "tunnel" user, nothing else
+AllowUsers tunnel
+AuthenticationMethods publickey
+AuthorizedKeysFile /etc/ssh/authorized_keys
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+UsePAM no
+MaxAuthTries 3
+LoginGraceTime 20
+
+# Local forwarding (ssh -L) to these addresses only
+AllowTcpForwarding local
+PermitOpen 127.0.0.1:4001 127.0.0.1:4002 127.0.0.1:5900
+GatewayPorts no
+AllowStreamLocalForwarding no
+AllowAgentForwarding no
+X11Forwarding no
+PermitTunnel no
+
+# No shell, commands or sftp: clients must use ssh -N
+MaxSessions 0
+PermitTTY no
+
+# Drop dead tunnels after about 3 minutes
+ClientAliveInterval 60
+ClientAliveCountMax 3

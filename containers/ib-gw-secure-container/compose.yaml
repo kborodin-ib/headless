@@ -1,0 +1,34 @@
+# IB Gateway reachable only through an SSH tunnel. Values come from .env (see .env.example).
+services:
+  ib-gw:
+    build:
+      context: .
+      args:
+        IBGW_INSTALLER_URL: ${IBGW_INSTALLER_URL:-https://download2.interactivebrokers.com/installers/ibgateway/stable-standalone/ibgateway-stable-standalone-linux-x64.sh}
+    image: hdls-gw-secure
+    networks:
+      - default
+    container_name: hdls-gw-secure
+    init: true                    # = docker run --init; forwards docker stop signals
+    cap_add:
+      - NET_ADMIN                 # the entrypoint sets up the firewall, then gives this up
+    environment:
+      VNC_PASSWORD: ${VNC_PASSWORD:?set VNC_PASSWORD in .env}
+      SSH_AUTHORIZED_KEYS: ${SSH_AUTHORIZED_KEYS:?set SSH_AUTHORIZED_KEYS in .env}
+      TZ: ${TZ:-UTC}
+    ports:
+      # SSH is the only published port. Do not add 4001, 4002 or 5900 here.
+      - "${SSH_BIND:-0.0.0.0}:${SSH_PORT:-2222}:22"
+    volumes:
+      - ssh-host-keys:/etc/ssh/keys
+    shm_size: "1g"                # Firefox needs more than the 64 MB default
+    restart: unless-stopped
+volumes:
+  ssh-host-keys:
+networks:
+  default:
+    name: headless-network-bridge-secure
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.2.0/24   # differs from the other stacks so they can run side by side
