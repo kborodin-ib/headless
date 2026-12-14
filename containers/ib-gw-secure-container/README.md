@@ -77,25 +77,25 @@ ssh -N gw-secure
 
 ## What keeps it closed
 
-| Layer | What it does |
-|---|---|
-| Published ports | Only SSH is published on the Docker host |
-| Firewall in the container | Accepts new connections from outside on port 22 only. This also stops the Docker host and other containers |
-| x11vnc | Listens on `127.0.0.1` only |
-| IB Gateway | Accepts API clients from `127.0.0.1` only (`TrustedIPs`). Reset at every start |
-| SSH server | Key login for the user `tunnel` only. It can forward to ports 4001, 4002 and 5900 on `127.0.0.1`, and nothing else: no shell, commands, file transfer or remote forwarding |
+| Layer                     | What it does                                                                                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Published ports           | Only SSH is published on the Docker host                                                                                                                                   |
+| Firewall in the container | Accepts new connections from outside on port 22 only. This also stops the Docker host and other containers                                                                 |
+| x11vnc                    | Listens on `127.0.0.1` only                                                                                                                                                |
+| IB Gateway                | Accepts API clients from `127.0.0.1` only (`TrustedIPs`). Reset at every start                                                                                             |
+| SSH server                | Key login for the user `tunnel` only. It can forward to ports 4001, 4002 and 5900 on `127.0.0.1`, and nothing else: no shell, commands, file transfer or remote forwarding |
 
 The firewall is needed because IB Gateway has no setting to listen on localhost only. It listens on all interfaces and turns away other addresses after they connect.
 
 ## Software
 
-| Program | Role |
-|---|---|
-| IB Gateway | Main process, in `/opt/ibgw`, with its own Java. Installed version is in `/opt/ibgw/VERSION` |
-| OpenSSH server | The only way in. Configured in `sshd_config`, restarted if it stops |
-| iptables | The firewall inside the container |
-| Xvfb, x11vnc, JWM, xterm | Virtual screen, VNC access, window manager, terminal |
-| Firefox | Browser on that desktop, from Mozilla's repository |
+| Program                  | Role                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| IB Gateway               | Main process, in `/opt/ibgw`, with its own Java. Installed version is in `/opt/ibgw/VERSION` |
+| OpenSSH server           | The only way in. Configured in `sshd_config`, restarted if it stops                          |
+| iptables                 | The firewall inside the container                                                            |
+| Xvfb, x11vnc, JWM, xterm | Virtual screen, VNC access, window manager, terminal                                         |
+| Firefox                  | Browser on that desktop, from Mozilla's repository                                           |
 
 ## Startup
 
@@ -111,16 +111,16 @@ The firewall is needed because IB Gateway has no setting to listen on localhost 
 
 ## Environment variables
 
-| Variable | Default | Why it's there |
-|---|---|---|
-| `VNC_PASSWORD` | none, required | Second lock after SSH: VNC gives full control of the Gateway. Only the first 8 characters count |
-| `SSH_AUTHORIZED_KEYS` | none, required | Public keys that may open a tunnel, one per line. A variable rather than a mounted file, so it also works with a remote Docker host |
-| `SSH_PORT` | 2222 | SSH port on the Docker host. Not 22, which the host's own SSH server normally uses |
-| `SSH_BIND` | `0.0.0.0` | Host address to publish SSH on. Set it to a VPN or LAN address to keep it off the internet |
-| `TZ` | `UTC` | Time zone in the container |
-| `DISPLAY` | `:1` | Set in the Dockerfile. Tells graphical programs to use the Xvfb screen |
-| `DEBIAN_FRONTEND` | `noninteractive` | Set in the Dockerfile. Stops `apt` from asking questions during the build |
-| `IBGW_INSTALLER_URL` | stable channel | Build time only: which Gateway to install. Changing it needs `docker compose up -d --build` |
+| Variable              | Default          | Why it's there                                                                                                                      |
+| --------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `VNC_PASSWORD`        | none, required   | Second lock after SSH: VNC gives full control of the Gateway. Only the first 8 characters count                                     |
+| `SSH_AUTHORIZED_KEYS` | none, required   | Public keys that may open a tunnel, one per line. A variable rather than a mounted file, so it also works with a remote Docker host |
+| `SSH_PORT`            | 2222             | SSH port on the Docker host. Not 22, which the host's own SSH server normally uses                                                  |
+| `SSH_BIND`            | `0.0.0.0`        | Host address to publish SSH on. Set it to a VPN or LAN address to keep it off the internet                                          |
+| `TZ`                  | `UTC`            | Time zone in the container                                                                                                          |
+| `DISPLAY`             | `:1`             | Set in the Dockerfile. Tells graphical programs to use the Xvfb screen                                                              |
+| `DEBIAN_FRONTEND`     | `noninteractive` | Set in the Dockerfile. Stops `apt` from asking questions during the build                                                           |
+| `IBGW_INSTALLER_URL`  | stable channel   | Build time only: which Gateway to install. Changing it needs `docker compose up -d --build`                                         |
 
 ## Good to know
 
@@ -223,4 +223,4 @@ for p in 22 4001 4002 5900; do
 done
 ```
 
-Tested on 2026-12-14 with IB Gateway 10.50 (.1k): direct access from the Docker host and from another container was blocked on 4001/4002/5900, and the tunnel worked. The API port opens only after an IBKR login, so a stand-in program on port 4002 was used for that test. A real API session through the tunnel hasn't been tested yet.
+Tested on 2026-12-14 with IB Gateway 10.50 (.1k): direct access from the Docker host and from another container was blocked on 4001/4002/5900, and the tunnel worked. The API port opens only after an IBKR login, so a stand-in program on port 4002 was used for that test. A paper trading API session was tested on this container and is working as expected
