@@ -1,0 +1,66 @@
+<?xml version="1.0"?>
+<!-- Minimal JWM desktop: top taskbar with launchers, right-click root menu. -->
+<JWM>
+    <RootMenu onroot="123">
+        <Program label="Terminal">xterm -bg black -fg white</Program>
+        <Program label="Firefox">firefox</Program>
+        <Separator/>
+        <Restart label="Restart WM"/>
+    </RootMenu>
+
+    <!-- Tray on top, so it does not cover the xterm pinned bottom-left. -->
+    <Tray x="0" y="0" height="26" autohide="off">
+        <TrayButton label="Menu">root:1</TrayButton>
+        <TrayButton label="Terminal">exec:xterm -bg black -fg white</TrayButton>
+        <TrayButton label="Firefox">exec:firefox</TrayButton>
+        <Spacer width="4"/>
+        <TaskList maxwidth="220"/>
+        <Clock format="%H:%M"/>
+    </Tray>
+
+    <Desktops width="1" height="1">
+        <Background type="solid">#2b2f36</Background>
+    </Desktops>
+
+    <WindowStyle>
+        <Font>DejaVu Sans-9</Font>
+        <Width>3</Width>
+        <Height>20</Height>
+        <Foreground>#d8dee9</Foreground>
+        <Background>#3b4252</Background>
+        <Active>
+            <Foreground>#ffffff</Foreground>
+            <Background>#4c6a8a</Background>
+        </Active>
+    </WindowStyle>
+
+    <TrayStyle>
+        <Font>DejaVu Sans-9</Font>
+        <Foreground>#d8dee9</Foreground>
+        <Background>#2e3440</Background>
+    </TrayStyle>
+
+    <TaskListStyle>
+        <Font>DejaVu Sans-9</Font>
+        <Foreground>#d8dee9</Foreground>
+        <Background>#3b4252</Background>
+        <Active>
+            <Foreground>#ffffff</Foreground>
+            <Background>#4c6a8a</Background>
+        </Active>
+    </TaskListStyle>
+
+    <MenuStyle>
+        <Font>DejaVu Sans-9</Font>
+        <Foreground>#d8dee9</Foreground>
+        <Background>#2e3440</Background>
+        <Active>
+            <Foreground>#ffffff</Foreground>
+            <Background>#4c6a8a</Background>
+        </Active>
+    </MenuStyle>
+
+    <FocusModel>click</FocusModel>
+    <SnapMode distance="10">border</SnapMode>
+    <MoveMode>opaque</MoveMode>
+</JWM>

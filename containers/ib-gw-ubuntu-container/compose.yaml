@@ -1,0 +1,87 @@
+# IB Gateway on Ubuntu 24.04 + an optional stress test running next to it.
+# Every value below can be set in .env (see .env.example) or the shell, e.g.
+#   STRESS_NUM_REQUESTS=10 STRESS_MAX_DURATION=120 docker compose up -d --build
+#
+# Build needs Docker Compose >= 2.17 (additional_contexts).
+# Build-time (change => `docker compose up -d --build`): CASE_NAME, IBAPI_VERSION,
+#   IBGW_INSTALLER_URL, CASES_ROOT, IBAPI_INSTALLER_DIR. Everything else is read at container start.
+services:
+  ib-gw:
+    build:
+      context: .
+      additional_contexts:
+        # headless/install_ibapi: ibapi_case_setup.py installs ibapi into the case venv
+        installer: ${IBAPI_INSTALLER_DIR:-../../install_ibapi}
+        # the case folder: gateway_stress_test.py + contract list are copied into the image
+        case: ${CASES_ROOT:-../../../../api/cases}/${CASE_NAME:-gateway_stress_test_ubuntu}
+      args:
+        CASE_NAME: ${CASE_NAME:-gateway_stress_test_ubuntu}
+        IBAPI_VERSION: ${IBAPI_VERSION:-latest}
+        # IB Gateway installer: stable (default) or latest channel, see .env.example
+        IBGW_INSTALLER_URL: ${IBGW_INSTALLER_URL:-https://download2.interactivebrokers.com/installers/ibgateway/stable-standalone/ibgateway-stable-standalone-linux-x64.sh}
+    image: hdls-gw-ubuntu:${CASE_NAME:-gateway_stress_test_ubuntu}
+    networks:
+      - default
+    container_name: hdls-gw-ubuntu
+    init: true                    # = docker run --init; forwards docker stop to the entrypoint
+    environment:
+      VNC_PASSWORD: ${VNC_PASSWORD:?set VNC_PASSWORD in .env}
+      VNC_PORT: 5900
+      TZ: ${TZ:-UTC}              # local time used in logs next to UTC
+
+      # ── IB Gateway memory (read at container start, no rebuild needed) ──
+      # IBGW_JAVA_HEAP: -Xmx written into ibgateway.vmoptions before the Gateway starts.
+      #   default 250m (IBKR ships 768m). "auto" = no -Xmx: the JVM picks its container default
+      #   (MaxRAMPercentage 25 % of the memory limit below, i.e. 384m at 1536m).
+      IBGW_JAVA_HEAP: ${IBGW_JAVA_HEAP:-250m}
+      IBGW_MEM_LIMIT: ${IBGW_MEM_LIMIT:-1536m}             # copy of mem_limit below, only for the logs
+
+      # ── stress test (gateway_stress_test.py) ──
+      STRESS_ENABLED: ${STRESS_ENABLED:-1}                 # 1 = start it with the container
+      STRESS_SCRIPT: ${STRESS_SCRIPT:-gateway_stress_test.py}
+      STRESS_HOST: ${STRESS_HOST:-127.0.0.1}
+      STRESS_PORT: ${STRESS_PORT:-4002}                    # 4002 paper, 4001 live
+      STRESS_CLIENT_ID: ${STRESS_CLIENT_ID:-101}
+      STRESS_CONTRACTS_FILE: ${STRESS_CONTRACTS_FILE:-ibkr_stock_contracts_300.json}
+      STRESS_NUM_REQUESTS: ${STRESS_NUM_REQUESTS:-300}     # number of reqMktData subscriptions
+      STRESS_MKT_DATA_TYPE: ${STRESS_MKT_DATA_TYPE:-3}     # 1 live, 2 frozen, 3 delayed, 4 delayed-frozen
+      STRESS_GENERIC_TICKS: ${STRESS_GENERIC_TICKS:-}      # empty = standard L1
+      STRESS_SUB_RATE: ${STRESS_SUB_RATE:-40}              # subscriptions per second (IB limit 50 msg/s)
+      STRESS_START_DELAY: ${STRESS_START_DELAY:-5}         # s pause after connecting, before subscribing
+      STRESS_CONNECT_WAIT: ${STRESS_CONNECT_WAIT:-1800}    # s to wait for the VNC login before giving up
+      STRESS_CONNECT_TIMEOUT: ${STRESS_CONNECT_TIMEOUT:-20}  # s per connection attempt
+      STRESS_RECONNECT_DELAY: ${STRESS_RECONNECT_DELAY:-10}  # s between reconnect attempts
+      STRESS_CRASH_AFTER: ${STRESS_CRASH_AFTER:-300}       # s of failed reconnects = Gateway crashed
+      STRESS_PROBE_INTERVAL: ${STRESS_PROBE_INTERVAL:-10}  # s between reqCurrentTime round trips
+      STRESS_HANG_AFTER: ${STRESS_HANG_AFTER:-120}         # s without a probe answer = treat as disconnect
+      STRESS_REPORT_INTERVAL: ${STRESS_REPORT_INTERVAL:-60}  # s between CSV rows
+      STRESS_STALE_AFTER: ${STRESS_STALE_AFTER:-300}       # s without ticks = contract counted stale
+      STRESS_PASS_HOURS: ${STRESS_PASS_HOURS:-2.5}
+      STRESS_MAX_DURATION: ${STRESS_MAX_DURATION:-0}       # s, 0 = until the Gateway crashes
+      STRESS_LOG_LEVEL: ${STRESS_LOG_LEVEL:-INFO}
+      STRESS_LOG_DIR: /opt/case/logs
+      STRESS_LOG_UID: ${STRESS_LOG_UID:-1000}              # log files owned by this host user
+      STRESS_LOG_GID: ${STRESS_LOG_GID:-1000}
+      KEEP_ALIVE_AFTER_GW_EXIT: ${KEEP_ALIVE_AFTER_GW_EXIT:-1}  # 1 = container outlives the Gateway
+    volumes:
+      # logs land in the case folder on the host, next to the script
+      - ${CASES_ROOT:-../../../../api/cases}/${CASE_NAME:-gateway_stress_test_ubuntu}:/opt/cases/${CASE_NAME:-gateway_stress_test_ubuntu}/logs
+    ports:
+      - "4001:4001"     # API, live
+      - "4002:4002"     # API, paper
+      - "5900:5900"     # VNC
+    shm_size: "1g"                # Firefox needs more than the 64 MB default
+    # Hard memory cap for the whole container (Gateway JVM ~95 % of it, plus Xvfb/VNC/xterm/script
+    # ~100 MB; /dev/shm use by Firefox counts too), like a cloud container's memory limit.
+    # The JVM sees it through cgroups. Exceeding it = OOM kill = GW_EXIT, recorded as a crash.
+    # memswap_limit = mem_limit: no swap, as on Azure. Change => `docker compose up -d` (recreates).
+    mem_limit: ${IBGW_MEM_LIMIT:-1536m}
+    memswap_limit: ${IBGW_MEM_LIMIT:-1536m}
+    restart: unless-stopped
+networks:
+  default:
+    name: headless-network-bridge
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24

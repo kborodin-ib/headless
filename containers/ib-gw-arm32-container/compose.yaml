@@ -1,0 +1,27 @@
+services:
+  ib-gw:
+    platform: linux/arm64         # REQUIRED: a 32-bit (armhf) Docker defaults to arm/v7; the 64-bit kernel runs arm64 natively
+    build:                        # builds from ./Dockerfile (or use image: hdls-gw-arm32)
+      context: .
+      args:
+        DOWNLOAD_LINK: ${DOWNLOAD_LINK:?set DOWNLOAD_LINK in .env}   # Gateway installer URL
+    networks:
+      - default 
+    container_name: hdls-gw-arm32
+    init: true                    # = docker run --init (tini as PID 1)
+    environment:
+      VNC_PASSWORD: ${VNC_PASSWORD:?set VNC_PASSWORD in .env}   # from your shell or a .env file next to compose.yml
+      VNC_PORT: 5900
+    ports:
+      - "4001:4001"     # API, live
+      - "4002:4002"     # API, paper
+      - "5900:5900"     # VNC
+    shm_size: "1g"                # Firefox needs more than the 64 MB default
+    restart: unless-stopped
+networks:
+  default: 
+    name: headless-network-bridge-arm32
+    driver: bridge 
+    ipam:
+      config:
+        - subnet: 172.20.1.0/24       # differs from the other stacks so both networks can exist on one host
